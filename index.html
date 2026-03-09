@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tableau de Bord CRC — Suivi Portefeuille & Relation Client | BNP Paribas Banque Privée</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F8FA;
+    --surface: #FFFFFF;
+    --surface-alt: #F1F5F2;
+    --border: #E2E8F0;
+    --border-light: #EDF2F7;
+    --text: #1A202C;
+    --text-muted: #64748B;
+    --text-dim: #94A3B8;
+    --bnp-green: #00915A;
+    --bnp-green-dark: #006B40;
+    --bnp-green-soft: #E8F5EE;
+    --gold: #B8860B;
+    --gold-soft: #FDF6E3;
+    --red: #DC2626;
+    --red-light: #FEE2E2;
+    --blue: #2563EB;
+    --blue-light: #DBEAFE;
+    --amber: #D97706;
+    --amber-light: #FEF3C7;
+    --green-light: #D1FAE5;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+
+  .header {
+    background: linear-gradient(135deg, var(--bnp-green-dark) 0%, var(--bnp-green) 100%);
+    padding: 1.75rem 2.5rem;
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap:1rem;
+  }
+  .header h1 { font-family:'Libre Baskerville',serif; font-size:1.5rem; font-weight:700; color:#fff; letter-spacing:-0.01em; }
+  .header .subtitle { font-size:0.82rem; color:rgba(255,255,255,0.6); margin-top:0.15rem; }
+  .header .badge { display:inline-block; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); color:#fff; font-size:0.65rem; font-weight:700; padding:0.2rem 0.55rem; border-radius:3px; text-transform:uppercase; letter-spacing:0.08em; margin-top:0.5rem; }
+  .header-right { text-align:right; }
+  .header-right .week { font-size:0.75rem; color:rgba(255,255,255,0.5); text-transform:uppercase; letter-spacing:0.1em; }
+  .header-right .date { font-size:1.05rem; font-weight:700; color:#fff; }
+
+  .container { max-width:1400px; margin:0 auto; padding:1.5rem 2rem 3rem; }
+
+  .kpi-row { display:grid; grid-template-columns:repeat(5,1fr); gap:1rem; margin-bottom:1.25rem; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:1rem 1.1rem; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,0.03); animation:fadeUp .5s ease both; }
+  .kpi:nth-child(1){animation-delay:.05s} .kpi:nth-child(2){animation-delay:.08s} .kpi:nth-child(3){animation-delay:.11s} .kpi:nth-child(4){animation-delay:.14s} .kpi:nth-child(5){animation-delay:.17s}
+  .kpi-label { font-size:0.68rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-dim); font-weight:600; }
+  .kpi-value { font-size:1.6rem; font-weight:700; color:var(--text); margin-top:0.2rem; line-height:1; }
+  .kpi-sub { font-size:0.72rem; color:var(--text-muted); margin-top:0.25rem; }
+  .kpi-value.green { color:var(--bnp-green); }
+
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1.15rem; margin-bottom:1.15rem; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1.15rem; margin-bottom:1.15rem; }
+
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:1.25rem; box-shadow:0 1px 3px rgba(0,0,0,0.03); animation:fadeUp .5s ease both; }
+  .card-title { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--bnp-green-dark); margin-bottom:1rem; font-weight:700; display:flex; align-items:center; gap:0.5rem; }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--bnp-green); display:inline-block; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Client table */
+  .cl-table { width:100%; border-collapse:collapse; }
+  .cl-table th { text-align:left; font-size:0.67rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-dim); padding:0 0 0.5rem; border-bottom:1px solid var(--border); font-weight:600; }
+  .cl-table th:not(:first-child) { text-align:right; }
+  .cl-table td { padding:0.5rem 0; border-bottom:1px solid var(--border-light); font-size:0.82rem; }
+  .cl-table td:not(:first-child) { text-align:right; font-variant-numeric:tabular-nums; }
+  .cl-name { font-weight:600; }
+  .cl-type { font-size:0.68rem; color:var(--text-dim); display:block; margin-top:0.05rem; }
+  .positive { color:var(--bnp-green); } .negative { color:var(--red); } .neutral { color:var(--amber); }
+
+  .pill { display:inline-block; font-size:0.62rem; font-weight:700; padding:0.13rem 0.4rem; border-radius:3px; text-transform:uppercase; }
+  .pill-rdv { background:var(--blue-light); color:var(--blue); }
+  .pill-arb { background:var(--amber-light); color:var(--amber); }
+  .pill-new { background:var(--bnp-green-soft); color:var(--bnp-green); }
+  .pill-kyc { background:var(--red-light); color:var(--red); }
+  .pill-ok { background:var(--green-light); color:var(--bnp-green); }
+
+  /* Pipeline */
+  .pipe-item { display:flex; align-items:center; gap:0.75rem; padding:0.55rem 0; border-bottom:1px solid var(--border-light); }
+  .pipe-item:last-child { border-bottom:none; }
+  .pipe-stage { font-size:0.62rem; text-transform:uppercase; font-weight:700; letter-spacing:0.06em; padding:0.18rem 0.45rem; border-radius:3px; white-space:nowrap; min-width:72px; text-align:center; }
+  .stage-contact { background:var(--blue-light); color:var(--blue); }
+  .stage-rdv { background:var(--amber-light); color:var(--amber); }
+  .stage-closing { background:var(--bnp-green-soft); color:var(--bnp-green); }
+  .pipe-body { flex:1; }
+  .pipe-name { font-weight:600; font-size:0.85rem; }
+  .pipe-detail { font-size:0.73rem; color:var(--text-muted); }
+  .pipe-amount { font-size:0.85rem; font-weight:700; color:var(--text); min-width:75px; text-align:right; font-variant-numeric:tabular-nums; }
+
+  /* Action items */
+  .action-item { background:var(--surface-alt); border-radius:7px; padding:0.7rem 0.85rem; margin-bottom:0.5rem; border-left:3px solid var(--bnp-green); display:flex; align-items:flex-start; gap:0.6rem; }
+  .action-item:last-child { margin-bottom:0; }
+  .action-date { font-size:0.68rem; color:var(--text-dim); min-width:44px; font-weight:600; padding-top:0.1rem; }
+  .action-body { font-size:0.8rem; color:var(--text-muted); line-height:1.4; }
+  .action-body strong { color:var(--text); font-weight:600; }
+
+  /* Product mix bar */
+  .mix-bar { height:14px; border-radius:7px; display:flex; overflow:hidden; margin-bottom:0.5rem; }
+  .mix-bar .seg { height:100%; }
+  .mix-legend { display:flex; flex-wrap:wrap; gap:0.75rem; }
+  .legend-item { display:flex; align-items:center; gap:0.3rem; font-size:0.7rem; color:var(--text-muted); }
+  .legend-dot { width:8px; height:8px; border-radius:2px; }
+
+  /* Satisfaction gauge */
+  .sat-row { display:flex; align-items:center; padding:0.4rem 0; border-bottom:1px solid var(--border-light); }
+  .sat-row:last-child { border-bottom:none; }
+  .sat-label { flex:1; font-size:0.82rem; font-weight:500; }
+  .sat-bar-wrap { flex:1.5; height:6px; background:var(--surface-alt); border-radius:3px; margin:0 0.75rem; overflow:hidden; }
+  .sat-bar { height:100%; border-radius:3px; }
+  .sat-val { font-size:0.82rem; font-weight:700; min-width:45px; text-align:right; }
+
+  .footer { margin-top:1.5rem; padding:1.25rem 2rem; background:var(--surface); border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; }
+  .footer-left { font-size:0.78rem; color:var(--text-dim); }
+  .footer-left strong { color:var(--text); }
+  .footer-right { font-size:0.68rem; color:var(--text-dim); max-width:480px; text-align:right; line-height:1.4; font-style:italic; }
+
+  @media(max-width:1024px) { .kpi-row{grid-template-columns:repeat(3,1fr)} .grid-3{grid-template-columns:1fr 1fr} }
+  @media(max-width:768px) { .header{padding:1.25rem} .container{padding:1rem} .kpi-row,.grid-2,.grid-3{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div>
+    <h1>Tableau de Bord CRC — Suivi Portefeuille Client</h1>
+    <div class="subtitle">BNP Paribas Banque Privée · Centre Banque Privée</div>
+    <div class="badge">Première Banque Privée en France · 120 Md€ d'actifs confiés</div>
+  </div>
+  <div class="header-right">
+    <div class="week">Semaine 11 · 2026</div>
+    <div class="date">09 — 14 mars 2026</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Portefeuille total</div>
+      <div class="kpi-value">127</div>
+      <div class="kpi-sub">groupes familiaux</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Encours sous gestion</div>
+      <div class="kpi-value green">84.3 M€</div>
+      <div class="kpi-sub">+2.1% vs mois dernier</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">RDV planifiés (S11)</div>
+      <div class="kpi-value">14</div>
+      <div class="kpi-sub">dont 3 prospects</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Taux de contact</div>
+      <div class="kpi-value green">87%</div>
+      <div class="kpi-sub">objectif 85%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">KYC à mettre à jour</div>
+      <div class="kpi-value" style="color:var(--red);">6</div>
+      <div class="kpi-sub">échéance < 30 jours</div>
+    </div>
+  </div>
+
+  <!-- ROW: Client portfolio + Prospection pipeline -->
+  <div class="grid-2">
+
+    <!-- CLIENT PORTFOLIO -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Portefeuille clients · Prochaines actions</div>
+      <table class="cl-table">
+        <thead><tr><th>Client</th><th>Encours</th><th>Perf YTD</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="cl-name">Famille Durand</span><span class="cl-type">Gestion conseillée · AV + CTO</span></td>
+            <td>2.4 M€</td>
+            <td class="positive">+5.2%</td>
+            <td><span class="pill pill-rdv">RDV 11/03</span></td>
+          </tr>
+          <tr>
+            <td><span class="cl-name">M. Lefèvre</span><span class="cl-type">Mandat défensif · AV Lux</span></td>
+            <td>1.8 M€</td>
+            <td class="positive">+3.1%</td>
+            <td><span class="pill pill-arb">Arbitrage</span></td>
+          </tr>
+          <tr>
+            <td><span class="cl-name">Mme Chen-Martin</span><span class="cl-type">Gestion libre · PEA + AV</span></td>
+            <td>890 K€</td>
+            <td class="negative">−1.4%</td>
+            <td><span class="pill pill-rdv">RDV 13/03</span></td>
+          </tr>
+          <tr>
+            <td><span class="cl-name">SCI Bellecour</span><span class="cl-type">Personne morale · Capitalisation</span></td>
+            <td>1.2 M€</td>
+            <td class="positive">+2.8%</td>
+            <td><span class="pill pill-kyc">KYC</span></td>
+          </tr>
+          <tr>
+            <td><span class="cl-name">Dr. Moreau</span><span class="cl-type">Profession libérale · PER + AV</span></td>
+            <td>620 K€</td>
+            <td class="positive">+4.5%</td>
+            <td><span class="pill pill-ok">OK</span></td>
+          </tr>
+          <tr>
+            <td><span class="cl-name">M. et Mme Dubois</span><span class="cl-type">Retraités · Gestion conseillée</span></td>
+            <td>1.5 M€</td>
+            <td class="positive">+3.7%</td>
+            <td><span class="pill pill-arb">Arbitrage</span></td>
+          </tr>
+          <tr>
+            <td><span class="cl-name">Holding Vauban</span><span class="cl-type">Trésorerie d'entreprise</span></td>
+            <td>3.1 M€</td>
+            <td class="neutral">+1.2%</td>
+            <td><span class="pill pill-rdv">RDV 10/03</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PROSPECTION PIPELINE -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Pipeline de prospection · Nouveaux clients</div>
+      <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:0.7rem;">
+        Suivi des prospects en cours de qualification. Objectif centre : 15 nouvelles entrées en relation par trimestre.
+      </p>
+      <div class="pipe-item">
+        <span class="pipe-stage stage-closing">Closing</span>
+        <div class="pipe-body"><div class="pipe-name">Mme Fontaine</div><div class="pipe-detail">Cession d'entreprise. Rendez-vous signature AV le 12/03. Apport 750 K€.</div></div>
+        <span class="pipe-amount">750 K€</span>
+      </div>
+      <div class="pipe-item">
+        <span class="pipe-stage stage-rdv">RDV prévu</span>
+        <div class="pipe-body"><div class="pipe-name">Dr. Nakamura</div><div class="pipe-detail">Chirurgien, recommandation interne. RDV découverte patrimoine le 13/03.</div></div>
+        <span class="pipe-amount">~400 K€</span>
+      </div>
+      <div class="pipe-item">
+        <span class="pipe-stage stage-rdv">RDV prévu</span>
+        <div class="pipe-body"><div class="pipe-name">M. et Mme Berger</div><div class="pipe-detail">Héritage récent. Recommandés par le réseau Banque de détail. RDV 18/03.</div></div>
+        <span class="pipe-amount">~320 K€</span>
+      </div>
+      <div class="pipe-item">
+        <span class="pipe-stage stage-contact">1er contact</span>
+        <div class="pipe-body"><div class="pipe-name">SAS Horizon Digital</div><div class="pipe-detail">Dirigeant relocalisé en IDF. Trésorerie d'entreprise + patrimoine personnel.</div></div>
+        <span class="pipe-amount">~500 K€</span>
+      </div>
+      <div class="pipe-item">
+        <span class="pipe-stage stage-contact">1er contact</span>
+        <div class="pipe-body"><div class="pipe-name">Mme Petit-Laurent</div><div class="pipe-detail">Avocate fiscaliste, identifiée via événement BNP Paribas Wealth.</div></div>
+        <span class="pipe-amount">~280 K€</span>
+      </div>
+
+      <div style="background:var(--bnp-green-soft); border-radius:7px; padding:0.7rem; margin-top:0.75rem;">
+        <div style="font-size:0.72rem; font-weight:700; color:var(--bnp-green-dark); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.3rem;">Pipeline total estimé</div>
+        <div style="font-size:1.2rem; font-weight:700; color:var(--bnp-green);">2.25 M€ <span style="font-size:0.75rem; color:var(--text-muted); font-weight:400;">sur 5 prospects actifs</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW: Product mix + Satisfaction + Agenda -->
+  <div class="grid-3">
+
+    <!-- PRODUCT MIX -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Répartition encours · Produits</div>
+      <div class="mix-bar">
+        <div class="seg" style="width:42%; background:var(--bnp-green);"></div>
+        <div class="seg" style="width:22%; background:#60A5FA;"></div>
+        <div class="seg" style="width:15%; background:var(--gold);"></div>
+        <div class="seg" style="width:12%; background:#A78BFA;"></div>
+        <div class="seg" style="width:9%; background:#CBD5E1;"></div>
+      </div>
+      <div class="mix-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--bnp-green)"></div>Assurance-vie 42%</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#60A5FA"></div>CTO / PEA 22%</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>PER / Retraite 15%</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#A78BFA"></div>Crédit patrimonial 12%</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#CBD5E1"></div>Bancaire 9%</div>
+      </div>
+
+      <div style="margin-top:1rem;">
+        <div class="card-title" style="margin-bottom:0.5rem;"><span class="dot"></span>Indicateurs qualité</div>
+        <div class="sat-row">
+          <span class="sat-label">NPS clients</span>
+          <div class="sat-bar-wrap"><div class="sat-bar" style="width:82%; background:var(--bnp-green);"></div></div>
+          <span class="sat-val positive">82</span>
+        </div>
+        <div class="sat-row">
+          <span class="sat-label">Taux d'équipement</span>
+          <div class="sat-bar-wrap"><div class="sat-bar" style="width:68%; background:var(--blue);"></div></div>
+          <span class="sat-val">3.4</span>
+        </div>
+        <div class="sat-row">
+          <span class="sat-label">Taux de rétention</span>
+          <div class="sat-bar-wrap"><div class="sat-bar" style="width:95%; background:var(--bnp-green);"></div></div>
+          <span class="sat-val positive">95%</span>
+        </div>
+        <div class="sat-row">
+          <span class="sat-label">Délai réponse moy.</span>
+          <div class="sat-bar-wrap"><div class="sat-bar" style="width:30%; background:var(--bnp-green);"></div></div>
+          <span class="sat-val positive">< 4h</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREP RDV -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Préparation RDV · Famille Durand (11/03)</div>
+      <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:0.6rem;">Synthèse pré-rendez-vous pour le conseiller en gestion de patrimoine.</p>
+
+      <div style="background:var(--surface-alt); border-radius:7px; padding:0.75rem; margin-bottom:0.5rem;">
+        <div style="font-size:0.7rem; font-weight:700; color:var(--bnp-green-dark); text-transform:uppercase; letter-spacing:0.06em;">Profil client</div>
+        <div style="font-size:0.8rem; color:var(--text); margin-top:0.3rem; line-height:1.5;">
+          Couple, 58 et 55 ans. Dirigeants d'une PME industrielle (CA 8M€). Deux enfants majeurs. Résidence principale + secondaire. Horizon retraite 5-7 ans. Profil de risque : équilibré.
+        </div>
+      </div>
+      <div style="background:var(--surface-alt); border-radius:7px; padding:0.75rem; margin-bottom:0.5rem;">
+        <div style="font-size:0.7rem; font-weight:700; color:var(--bnp-green-dark); text-transform:uppercase; letter-spacing:0.06em;">Encours & Allocation actuelle</div>
+        <div style="font-size:0.8rem; color:var(--text); margin-top:0.3rem; line-height:1.5;">
+          AV BNP Paribas Multiplacements : 1.6 M€ (60% fonds €, 25% UC, 15% SCPI).<br>
+          CTO : 520 K€ (actions Europe + ETF World).<br>
+          PER individuel : 280 K€. Crédit in fine : solde 400 K€.
+        </div>
+      </div>
+      <div style="background:var(--gold-soft); border:1px solid rgba(184,134,11,0.15); border-radius:7px; padding:0.75rem;">
+        <div style="font-size:0.7rem; font-weight:700; color:var(--gold); text-transform:uppercase; letter-spacing:0.06em;">Sujets à aborder</div>
+        <div style="font-size:0.8rem; color:var(--text); margin-top:0.3rem; line-height:1.5;">
+          1. Réallocation AV : réduire fonds € (60% → 45%), renforcer UC et Private Equity.<br>
+          2. Anticipation transmission : donation-partage aux enfants, démembrement AV.<br>
+          3. Point sur le crédit in fine : échéance 2028, stratégie de remboursement.<br>
+          4. Présentation offre PER collectif pour les salariés de la PME.
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENDA & ACTIONS -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Actions de la semaine · S11</div>
+      <div class="action-item">
+        <span class="action-date">Lun 09</span>
+        <div class="action-body"><strong>Appel Mme Chen-Martin</strong> — Performance négative sur son PEA. Préparer argumentaire de maintien des positions et point marché.</div>
+      </div>
+      <div class="action-item">
+        <span class="action-date">Mar 10</span>
+        <div class="action-body"><strong>RDV Holding Vauban</strong> — Renouvellement placement trésorerie (3.1 M€). Préparer comparatif comptes à terme vs contrat de capitalisation.</div>
+      </div>
+      <div class="action-item">
+        <span class="action-date">Mer 11</span>
+        <div class="action-body"><strong>RDV Famille Durand</strong> — Bilan patrimonial annuel. Synthèse préparée (voir fiche ci-contre). Présence du CGP senior.</div>
+      </div>
+      <div class="action-item">
+        <span class="action-date">Jeu 12</span>
+        <div class="action-body"><strong>Signature Mme Fontaine</strong> — Ouverture AV 750 K€ post-cession. Vérifier dossier KYC complet et justificatifs d'origine des fonds.</div>
+      </div>
+      <div class="action-item">
+        <span class="action-date">Jeu 12</span>
+        <div class="action-body"><strong>Relance KYC</strong> — 6 dossiers en retard (SCI Bellecour prioritaire, échéance 20/03). Collecter les pièces manquantes.</div>
+      </div>
+      <div class="action-item">
+        <span class="action-date">Ven 13</span>
+        <div class="action-body"><strong>RDV découverte Dr. Nakamura</strong> — Premier rendez-vous prospect. Préparer questionnaire de découverte patrimoniale et plaquette Banque Privée.</div>
+      </div>
+      <div class="action-item">
+        <span class="action-date">Ven 13</span>
+        <div class="action-body"><strong>Reporting hebdomadaire</strong> — Consolider les indicateurs portefeuille, mettre à jour le CRM et préparer le point équipe lundi.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer class="footer">
+  <div class="footer-left">
+    Conçu par <strong>Simon Anderson</strong> · Candidat alternance Chargé de Relation Client Banque Privée · BNP Paribas<br>
+    <span style="font-size:0.7rem;">IAE Lyon 3 · Master Gestion de Patrimoine (sept. 2026) · anderson.simon69@icloud.com</span>
+  </div>
+  <div class="footer-right">
+    Ce document est un prototype de tableau de bord à usage démonstratif. Les données présentées sont fictives et ne constituent pas des informations réelles sur des clients BNP Paribas.
+  </div>
+</footer>
+
+</body>
+</html>
